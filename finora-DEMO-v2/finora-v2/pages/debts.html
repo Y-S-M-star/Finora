@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html dir="en" lang="ar">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Debts - Finora</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="shared.css" />
+  <style>
+    .debt-card { background:var(--bg2); border:1px solid rgba(255,82,82,0.18); border-radius:14px; padding:18px; margin-bottom:14px; transition:all 0.25s; }
+    .debt-card:hover { box-shadow:0 0 18px rgba(255,82,82,0.2); }
+    .debt-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px; }
+    .debt-name { font-size:16px; font-weight:600; }
+    .debt-amount { font-size:22px; font-weight:700; color:var(--red); text-shadow:0 0 10px rgba(255,82,82,0.4); }
+    .debt-meta { font-size:12px; color:var(--text3); margin:6px 0 10px; display:flex; gap:16px; flex-wrap:wrap; }
+    .pay-row { display:flex; gap:8px; margin-top:10px; }
+    .pay-row input { flex:1; padding:8px 10px; background:var(--bg3); border:1px solid var(--border2); border-radius:8px; color:var(--text1); font-size:12px; }
+    .pay-row button { padding:8px 14px; background:var(--green); border:none; border-radius:8px; color:#0a0e27; font-weight:700; cursor:pointer; }
+    .action-row { display:flex; gap:8px; margin-top:8px; }
+  </style>
+</head>
+<body>
+  <div class="page-header" style="padding-top:60px">
+    <h2><i class="fas fa-hand-holding-usd"></i> Debts</h2>
+    <button class="btn btn-red" onclick="openModal()"><i class="fas fa-plus"></i> Add Debt</button>
+  </div>
+
+  <!-- Statistics cards -->
+  <div class="stats-grid" style="grid-template-columns:repeat(3,1fr)">
+    <div class="stat-card red"><i class="fas fa-chart-line"></i><div class="label">Total Debts</div><div class="value" id="statTotal">0</div></div>
+    <div class="stat-card green"><i class="fas fa-check-circle"></i><div class="label">Paid</div><div class="value" id="statPaid">0</div></div>
+    <div class="stat-card amber"><i class="fas fa-hourglass-half"></i><div class="label">Remaining</div><div class="value" id="statRemaining">0</div></div>
+  </div>
+
+  <div id="debtsList"></div>
+
+  <!-- Modal for adding/editing debts -->
+  <div class="modal" id="debtModal">
+    <div class="modal-content">
+      <span class="close-modal" onclick="closeModal()">&times;</span>
+      <h3 id="modalTitle">Add New Debt</h3>
+      <input type="text"   id="dName"     placeholder="Debt Name (e.g., Bank Loan)" class="modal-input" />
+      <input type="number" id="dTotal"    placeholder="Total Amount" class="modal-input" />
+      <input type="number" id="dPaid"     placeholder="Paid Amount" class="modal-input" value="0" />
+      <input type="number" id="dMonthly"  placeholder="Monthly Payment" class="modal-input" />
+      <input type="number" id="dTerm"     placeholder="Term in Months" class="modal-input" />
+      <input type="number" id="dInterest" placeholder="Annual Interest Rate (%)" class="modal-input" value="0" />
+      <button class="btn-solid-green" onclick="saveDebt()">Save</button>
+    </div>
+  </div>
+
+  <script>
+    //darck mode 
+        if (localStorage.getItem('dark_mode') === 'true') {
+            document.body.classList.add('dark-mode');
+        }
+    let debts = [], editingId = null;
+
+    function getCurrency() { return localStorage.getItem('currency') || '£'; }
+    function fmt(n) { if(isNaN(n)) return getCurrency()+'0.00'; return getCurrency()+n.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+
+    function load() {
+      debts = JSON.parse(localStorage.getItem('finora_debts') || '[]');
+      // Add createdDate and term to legacy debts that don't have them
+      debts = debts.map(d => ({
+        ...d,
+        createdDate: d.createdDate || new Date().toISOString(),
+        term: d.term || Math.ceil(d.total / d.monthly)
+      }));
+
+        save();
+      render();
+    }
+
+    function save() {
+      localStorage.setItem('finora_debts', JSON.stringify(debts));
+    }
+
+    function render() {
+      const total=debts.reduce((s,d)=>s+d.total,0), paid=debts.reduce((s,d)=>s+d.paid,0);
+      document.getElementById('statTotal').textContent=fmt(total);
+      document.getElementById('statPaid').textContent=fmt(paid);
+      document.getElementById('statRemaining').textContent=fmt(total-paid);
+
+      const el=document.getElementById('debtsList');
+
+      if(!debts.length){
+        el.innerHTML='<div class="empty-state"><i class="fas fa-hand-holding-usd"></i>No debts recorded</div>';
+        return;
+      }
+
+      el.innerHTML=debts.map(d=>{
+
+        const rem = d.total - d.paid;
+        const pct = Math.min((d.paid / d.total) * 100, 100);
+        const isFullyPaid = d.paid >= d.total;
+        
+        let ml;
+        if (d.term && d.term > 0) {
+          const createdTime = new Date(d.createdDate).getTime();
+          const nowTime = Date.now();
+          const monthsElapsed = Math.floor((nowTime - createdTime) / (30.44 * 24 * 60 * 60 * 1000));
+          ml = Math.max(d.term - monthsElapsed, 0);
+        } else {
+          ml = '—';
+        }
+
+        if(isFullyPaid) {
+          const completedDate = d.paymentCompletedDate ? new Date(d.paymentCompletedDate).toLocaleString('en-US') : 'Not specified';
+          return `<div class="debt-card" style="background:linear-gradient(135deg,rgba(0,230,118,0.1),rgba(0,230,118,0.05));border-color:rgba(0,230,118,0.4);">
+            <div style="text-align:center;padding:20px;">
+              <div style="font-size:48px;margin-bottom:12px;">✅</div>
+              <div class="debt-name" style="margin-bottom:8px;">${d.name}</div>
+              <div style="font-size:14px;color:var(--green);font-weight:700;margin-bottom:12px;">Debt fully paid</div>
+              <div style="font-size:13px;color:var(--text2);margin-bottom:12px;">total amount: ${fmt(d.total)}</div>
+              <div style="font-size:12px;color:var(--text3);margin-bottom:16px;"> completion date: ${completedDate}</div>
+            </div>
+            <div class="action-row">
+              <button class="btn btn-red" onclick="deleteDebt(${d.id})"><i class="fas fa-trash"></i></button>
+            </div>
+          </div>`;
+        }
+
+        return `<div class="debt-card">
+          <div class="debt-top">
+            <div>
+              <div class="debt-name">${d.name}</div>
+              <div class="debt-meta">
+                <span>Interest: ${d.interest}%</span>
+                <span>Monthly: ${fmt(d.monthly)}</span>
+                <span>Remaining: ${ml} months</span>
+              </div>
+            </div>
+
+            <div style="text-align:left">
+              <div class="debt-amount">${fmt(rem)}</div>
+              <div style="font-size:11px;color:var(--text3)">from ${fmt(d.total)}</div>
+            </div>
+          </div>
+
+          <div class="progress-wrap">
+            <div class="progress-bar" style="width:${pct.toFixed(1)}%;background:var(--green)"></div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-top:4px">
+            <span>Paid: ${fmt(d.paid)}</span>
+            <span>${pct.toFixed(1)}%</span>
+          </div>
+
+          <div class="pay-row">
+            <input type="number" id="pay_${d.id}" placeholder="Payment Amount" value="${d.monthly}"/>
+            <button onclick="makePayment(${d.id})">Pay</button>
+          </div>
+
+          <div class="action-row">
+            <button class="btn btn-red" onclick="deleteDebt(${d.id})"><i class="fas fa-trash"></i></button>
+            <button class="btn btn-blue" onclick="editDebt(${d.id})"><i class="fas fa-edit"></i></button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function makePayment(id) {
+      const debt = debts.find(d => d.id === id);
+      if(!debt) return;
+
+      const amountInput = document.getElementById(`pay_${id}`);
+      let amount = parseFloat(amountInput.value);
+
+      if(isNaN(amount) || amount <= 0) {
+        alert('Please enter a valid amount');
+        return;
+      }
+
+      const rem = debt.total - debt.paid;
+      if(amount > rem) {
+        if(!confirm(`The amount exceeds the remaining balance (${fmt(rem)}). Pay the full amount?`)) return;
+        amount = rem;
+      }
+
+      debt.paid += amount;
+      
+      // Check if loan is now fully paid
+      if(debt.paid >= debt.total && !debt.paymentCompletedDate) {
+        debt.paymentCompletedDate = new Date().toISOString();
+      }
+
+      let txs = JSON.parse(localStorage.getItem('finora_transactions') || '[]');
+      txs.push({
+        id: Date.now(),
+        type: 'expense',
+        category: 'Debt Payment',
+        amount: amount,
+        date: new Date().toISOString().split('T')[0],
+        note: `Payment for ${debt.name}`
+      });
+      localStorage.setItem('finora_transactions', JSON.stringify(txs));
+
+      save();
+      render();
+
+      window.parent.postMessage('updateData', '*');
+    }
+
+    function openModal(obj=null){
+      if(obj){
+        editingId=obj.id;
+        document.getElementById('modalTitle').textContent='Edit Debt';
+        document.getElementById('dName').value=obj.name;
+        document.getElementById('dTotal').value=obj.total;
+        document.getElementById('dPaid').value=obj.paid;
+        document.getElementById('dMonthly').value=obj.monthly;
+        document.getElementById('dTerm').value=obj.term;
+        document.getElementById('dInterest').value=obj.interest;
+      } else {
+        editingId=null;
+        document.getElementById('modalTitle').textContent='Add New Debt';
+        ['dName','dTotal','dMonthly','dTerm'].forEach(id=>document.getElementById(id).value='');
+        document.getElementById('dPaid').value='0';
+        document.getElementById('dInterest').value='0';
+      }
+      document.getElementById('debtModal').classList.add('open');
+    }
+
+    function closeModal(){document.getElementById('debtModal').classList.remove('open');}
+    function editDebt(id){openModal(debts.find(d=>d.id===id));}
+    function deleteDebt(id){if(!confirm('Delete this debt?'))return;debts=debts.filter(d=>d.id!==id);save();render();}
+<!-- Save debt (add or edit) -->
+    function saveDebt(){
+      const name=document.getElementById('dName').value.trim(),
+            total=parseFloat(document.getElementById('dTotal').value),
+            paid=parseFloat(document.getElementById('dPaid').value)||0,
+            monthly=parseFloat(document.getElementById('dMonthly').value),
+            term=parseFloat(document.getElementById('dTerm').value),
+            interest=parseFloat(document.getElementById('dInterest').value)||0;
+
+      if(!name||!total||!monthly){alert('Please enter the name, amount, and monthly payment');return;}
+
+      if(editingId){
+        const idx=debts.findIndex(d=>d.id===editingId);
+        if(idx!==-1) debts[idx]={...debts[idx],name,total,paid,monthly,term,interest};
+      } else {
+        debts.push({id:Date.now(),name,total,paid,monthly,term,interest,createdDate:new Date().toISOString()});
+      }
+
+      save();
+      closeModal();
+      render();
+    }
+
+    document.getElementById('debtModal').addEventListener('click',e=>{
+      if(e.target===document.getElementById('debtModal')) closeModal();
+    });
+
+    load();
+  </script>
+</body>
+</html>

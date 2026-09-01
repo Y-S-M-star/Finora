@@ -1,0 +1,486 @@
+</html>
+<!DOCTYPE html>
+<html dir="en" lang="ar">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Budget - Finora</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="shared.css" />
+  <style>
+    :root {
+      --bg: #0a0e27;
+      --card: #0f1235;
+      --card2: #141840;
+      --border: rgba(255,255,255,0.07);
+      --text1: #ffffff;
+      --text2: #a0a3c4;
+      --text3: #5c5f85;
+      --green: #00e676;
+      --amber: #ffd740;
+      --red: #ff5252;
+      --purple: #ce93d8;
+      --blue: #82b1ff;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Segoe UI',Tahoma,sans-serif; background:var(--bg); color:var(--text1); padding:20px; }
+ 
+    .page-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:10px; padding-top:60px; }
+    h2 { font-size:20px; display:flex; align-items:center; gap:10px; }
+ 
+    /* ── Top stat cards ── */
+    .stats-grid { display:grid; gap:14px; margin-bottom:20px; }
+    .stat-card {
+      background:var(--card); border-radius:14px; padding:16px;
+      border:1px solid var(--border); text-align:center;
+    }
+    .stat-card .label { font-size:11px; color:var(--text2); margin:6px 0 4px; }
+    .stat-card .value { font-size:22px; font-weight:700; }
+    .stat-card.red .value { color:var(--red); }
+    .stat-card.green .value { color:var(--green); }
+ 
+    /* ── Cards ── */
+    .card { background:var(--card); border-radius:16px; padding:18px; margin-bottom:16px; border:1px solid var(--border); }
+    .sec-hdr { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+    .sec-hdr h3 { font-size:15px; }
+ 
+    /* ── Buttons ── */
+    .btn {
+      padding:8px 16px; border:none; border-radius:10px; cursor:pointer;
+      font-weight:600; font-size:13px;
+      background:rgba(0,230,118,0.15); color:var(--green);
+      border:1px solid rgba(0,230,118,0.3); transition:.2s;
+    }
+    .btn:hover { background:rgba(0,230,118,0.25); }
+    .btn-sm { padding:5px 10px; font-size:11px; border-radius:7px; }
+    .btn-danger { background:rgba(255,82,82,0.15); color:var(--red); border-color:rgba(255,82,82,0.3); }
+    .btn-danger:hover { background:rgba(255,82,82,0.25); }
+    .btn-purple { background:rgba(206,147,216,0.15); color:var(--purple); border-color:rgba(206,147,216,0.3); }
+    .btn-purple:hover { background:rgba(206,147,216,0.25); }
+ 
+    /* ── Progress bars ── */
+    .progress-wrap { background:rgba(255,255,255,0.07); border-radius:99px; height:8px; overflow:hidden; }
+    .progress-bar { height:100%; border-radius:99px; transition:width .6s cubic-bezier(.4,0,.2,1); }
+ 
+    /* ── Budget category row ── */
+    .cat-row { margin-bottom:16px; }
+    .cat-row:last-child { margin-bottom:0; }
+    .cat-top { display:flex; justify-content:space-between; align-items:center; font-size:13px; margin-bottom:6px; }
+    .cat-actions { display:flex; gap:6px; }
+    .cat-pct { font-size:11px; color:var(--text3); margin-top:3px; display:flex; justify-content:space-between; }
+ 
+    /* ── Donut chart ── */
+    .donut-wrap { display:flex; flex-direction:column; align-items:center; gap:20px; }
+    .donut-svg { display:block; }
+    .donut-legend { width:100%; display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .legend-item { display:flex; align-items:center; gap:8px; font-size:12px; }
+    .legend-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+ 
+    /* ── Set total budget modal ── */
+    .modal {
+      display:none; position:fixed; inset:0;
+      background:rgba(0,0,0,0.75); justify-content:center; align-items:center; z-index:1000;
+    }
+    .modal.open { display:flex; }
+    .modal-box {
+      background:var(--card2); border-radius:20px; padding:26px;
+      width:90%; max-width:400px; border:1px solid var(--border);
+    }
+    .modal-box h3 { margin-bottom:18px; font-size:16px; }
+    .modal-input {
+      width:100%; padding:12px; margin-bottom:12px;
+      background:#1a1f4e; border:1px solid rgba(255,255,255,0.1);
+      border-radius:10px; color:white; font-size:14px;
+    }
+    .modal-input:focus { outline:none; border-color:rgba(0,230,118,0.5); }
+    .modal-row { display:flex; gap:10px; }
+    .modal-row .modal-input { margin-bottom:0; }
+    .btn-save {
+      background:var(--green); color:#0a0e27; width:100%; padding:12px;
+      border:none; border-radius:10px; font-weight:700; cursor:pointer; font-size:14px; margin-top:12px;
+    }
+    .close-btn { float:left; font-size:22px; cursor:pointer; color:var(--text3); line-height:1; }
+    .close-btn:hover { color:var(--text1); }
+ 
+    /* ── Total budget edit inline ── */
+    .total-edit { display:flex; align-items:center; gap:8px; margin-top:6px; }
+    .total-input {
+      background:#1a1f4e; border:1px solid rgba(255,255,255,0.15);
+      border-radius:8px; color:white; padding:6px 10px; font-size:16px; font-weight:700;
+      width:130px; text-align:center;
+    }
+    .total-input:focus { outline:none; border-color:rgba(206,147,216,0.6); }
+ 
+    /* ── Remaining banner ── */
+    .remaining-bar {
+      border-radius:12px; padding:14px 16px;
+      display:flex; justify-content:space-between; align-items:center;
+      margin-bottom:16px; border:1px solid;
+    }
+    .remaining-bar.safe { background:rgba(0,230,118,0.08); border-color:rgba(0,230,118,0.2); }
+    .remaining-bar.warn { background:rgba(255,215,64,0.08); border-color:rgba(255,215,64,0.2); }
+    .remaining-bar.danger { background:rgba(255,82,82,0.08); border-color:rgba(255,82,82,0.2); }
+ 
+    /* ── Unallocated badge ── */
+    .unalloc { font-size:12px; padding:3px 9px; border-radius:20px; display:inline-block; margin-right:8px; }
+    .unalloc.ok { background:rgba(0,230,118,0.15); color:var(--green); }
+    .unalloc.over { background:rgba(255,82,82,0.15); color:var(--red); }
+ 
+    @media(min-width:480px) {
+      .stats-grid { grid-template-columns:repeat(3,1fr); }
+      .donut-wrap { flex-direction:row; align-items:flex-start; }
+      .donut-svg { flex-shrink:0; }
+    }
+  </style>
+</head>
+<body>
+ 
+<div class="page-header">
+  <h2><i class="fas fa-chart-pie"></i> Monthly Budget </h2>
+  <button class="btn btn-purple" onclick="openAddCat()"><i class="fas fa-plus"></i> New Category</button>
+</div>
+ 
+<!-- ── Stats ── -->
+<div class="stats-grid" id="statsGrid" style="grid-template-columns:1fr 1fr 1fr">
+  <div class="stat-card" style="border-color:rgba(206,147,216,0.25)">
+    <i class="fas fa-wallet" style="color:var(--purple)"></i>
+    <div class="label">Total Budget</div>
+    <div class="value" style="color:var(--purple)">
+      <div class="total-edit">
+        <input class="total-input" type="number" id="totalBudgetInput" value="2000" min="0" onchange="onTotalChange()" />
+      </div>
+    </div>
+  </div>
+  <div class="stat-card red">
+    <i class="fas fa-fire"></i>
+    <div class="label">Amount Spent</div>
+    <div class="value" id="budgetSpent">£0</div>
+  </div>
+  <div class="stat-card green">
+    <i class="fas fa-piggy-bank" style="color:var(--green)"></i>
+    <div class="label">Remaining</div>
+    <div class="value" id="budgetRemain">£0</div>
+  </div>
+</div>
+ 
+<!-- ── Remaining banner ── -->
+<div class="remaining-bar safe" id="remainBanner">
+  <span id="remainText">No expenses yet</span>
+  <span id="remainPct" style="font-weight:700;font-size:15px">0%</span>
+</div>
+ 
+<!-- ── Donut chart ── -->
+<div class="card">
+  <div class="sec-hdr"><h3>🍩 Spending Progress by Category</h3></div>
+  <div class="donut-wrap">
+    <svg class="donut-svg" id="donutSvg" width="180" height="180" viewBox="0 0 180 180"></svg>
+    <div class="donut-legend" id="donutLegend"></div>
+  </div>
+</div>
+ 
+<!-- ── Category progress bars ── -->
+<div class="card">
+  <div class="sec-hdr">
+    <h3>📊 Categories and Limits</h3>
+    <span id="unallocBadge" class="unalloc ok">Fully Allocated</span>
+  </div>
+  <div id="budgetItems"></div>
+</div>
+ 
+<!-- ── Modal: add / edit category ── -->
+<div class="modal" id="catModal">
+  <div class="modal-box">
+    <span class="close-btn" onclick="closeModal()">×</span>
+    <h3 id="modalTitle">Add New Category</h3>
+    <input class="modal-input" id="catNameInput" placeholder="Category Name (e.g., Food, Entertainment...)" />
+    <input class="modal-input" id="catIconInput" placeholder="Emoji (Optional, e.g., 🍔)" />
+    <input class="modal-input" type="number" id="catLimitInput" placeholder="Monthly Limit (e.g., 500)" min="1" />
+    <button class="btn-save" onclick="saveCat()">Save</button>
+  </div>
+</div>
+ 
+<script>
+  //dark mode 
+        if (localStorage.getItem('dark_mode') === 'true') {
+            document.body.classList.add('dark-mode');
+        }
+// ═══════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════
+const DEFAULT_CATS = {
+  'food':    { limit:500,  icon:'🍔' },
+  'bills':  { limit:300,  icon:'💡' },
+  'transport': { limit:200,  icon:'🚗' },
+  'entertainment':   { limit:150,  icon:'🎬' },
+  'education':   { limit:600,  icon:'📚' },
+  'shopping':    { limit:250,  icon:'🛍️' },
+  'health':     { limit:100,  icon:'🏥' },
+  'GIFT':     { limit:100,  icon:'🎁' },
+  'other':    { limit:100,  icon:'➕' },
+};
+ 
+let CATS   = JSON.parse(localStorage.getItem('finora_budget_cats') || 'null') || DEFAULT_CATS;
+let TOTAL  = parseFloat(localStorage.getItem('finora_budget_total') || '2000');
+ 
+// Migrate old flat BUDGET_LIMITS format
+(function migrate() {
+  const old = localStorage.getItem('finora_budget_limits');
+  if (old && !localStorage.getItem('finora_budget_cats')) {
+    const parsed = JSON.parse(old);
+    Object.keys(parsed).forEach(k => {
+      if (!CATS[k]) CATS[k] = { limit: parsed[k], icon: '📌' };
+      else CATS[k].limit = parsed[k];
+    });
+    save();
+  }
+})();
+ 
+let editingCat = null; // name of cat being edited
+ 
+const PALETTE = [
+  '#ce93d8','#82b1ff','#00e676','#ffd740','#ff5252',
+  '#80deea','#ffcc80','#a5d6a7','#ef9a9a','#b39ddb',
+];
+ 
+// ═══════════════════════════════════════════════
+//  STORAGE
+// ═══════════════════════════════════════════════
+function save() {
+  localStorage.setItem('finora_budget_cats',  JSON.stringify(CATS));
+  localStorage.setItem('finora_budget_total', TOTAL);
+  // keep legacy key in sync
+  const limits = {};
+  Object.entries(CATS).forEach(([k,v]) => { limits[k] = v.limit; });
+  localStorage.setItem('finora_budget_limits', JSON.stringify(limits));
+  window.parent.postMessage('updateData','*');
+}
+ 
+function getCurrency() { return localStorage.getItem('currency') || '£'; }
+function fmt(n) {
+  return getCurrency() + Number(n).toLocaleString('en-GB',{ minimumFractionDigits:2, maximumFractionDigits:2 });
+}
+ 
+// ═══════════════════════════════════════════════
+//  TOTAL BUDGET INPUT
+// ═══════════════════════════════════════════════
+function onTotalChange() {
+  const v = parseFloat(document.getElementById('totalBudgetInput').value);
+  if (!isNaN(v) && v >= 0) { TOTAL = v; save(); render(); }
+}
+ 
+// ═══════════════════════════════════════════════
+//  MODAL
+// ═══════════════════════════════════════════════
+function openAddCat() {
+  editingCat = null;
+  document.getElementById('modalTitle').textContent = 'Add New Category';
+  document.getElementById('catNameInput').value  = '';
+  document.getElementById('catIconInput').value  = '';
+  document.getElementById('catLimitInput').value = '';
+  document.getElementById('catNameInput').disabled = false;
+  document.getElementById('catModal').classList.add('open');
+}
+function openEditCat(name) {
+  editingCat = name;
+  const c = CATS[name];
+  document.getElementById('modalTitle').textContent = 'Edit Category';
+  document.getElementById('catNameInput').value  = name;
+  document.getElementById('catIconInput').value  = c.icon || '';
+  document.getElementById('catLimitInput').value = c.limit;
+  document.getElementById('catNameInput').disabled = true; // can't rename
+  document.getElementById('catModal').classList.add('open');
+}
+function closeModal() { document.getElementById('catModal').classList.remove('open'); }
+ 
+function saveCat() {
+  const name  = document.getElementById('catNameInput').value.trim();
+  const icon  = document.getElementById('catIconInput').value.trim() || '📌';
+  const limit = parseFloat(document.getElementById('catLimitInput').value);
+  if (!name || isNaN(limit) || limit <= 0) { alert('Please fill all fields correctly'); return; }
+ 
+  if (editingCat) {
+    CATS[editingCat].limit = limit;
+    CATS[editingCat].icon  = icon;
+  } else {
+    if (CATS[name]) { alert('This category already exists'); return; }
+    CATS[name] = { limit, icon };
+  }
+  save(); closeModal(); render();
+}
+ 
+function deleteCat(name) {
+  if (!confirm(`Are you sure you want to delete the category "${name}"?`)) return;
+  delete CATS[name]; save(); render();
+}
+ 
+// ═══════════════════════════════════════════════
+//  DONUT CHART (pure SVG)
+// ═══════════════════════════════════════════════
+function drawDonut(catMap) {
+  const svg    = document.getElementById('donutSvg');
+  const legend = document.getElementById('donutLegend');
+  const cx=90, cy=90, R=75, r=46;
+  const TAU = 2*Math.PI;
+ 
+  const keys   = Object.keys(CATS);
+  const totSpent = keys.reduce((s,k)=> s+(catMap[k]||0), 0);
+ 
+  if (totSpent === 0) {
+    svg.innerHTML = `
+      <circle cx="90" cy="90" r="75" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="29"/>
+      <text x="90" y="86" text-anchor="middle" fill="#5c5f85" font-size="12" font-family="Segoe UI,sans-serif">No expenses yet</text>
+      <text x="90" y="102" text-anchor="middle" fill="#5c5f85" font-size="11" font-family="Segoe UI,sans-serif">Spending after</text>`;
+    legend.innerHTML = '';
+    return;
+  }
+ 
+  let angle = -Math.PI/2;
+  let paths = '';
+  const segments = [];
+ 
+  keys.forEach((k,i) => {
+    const spent = catMap[k] || 0;
+    if (spent === 0) return;
+    const slice = (spent / totSpent) * TAU;
+    const x1 = cx + R*Math.cos(angle);
+    const y1 = cy + R*Math.sin(angle);
+    const x2 = cx + R*Math.cos(angle+slice);
+    const y2 = cy + R*Math.sin(angle+slice);
+    const xi1 = cx + r*Math.cos(angle);
+    const yi1 = cy + r*Math.sin(angle);
+    const xi2 = cx + r*Math.cos(angle+slice);
+    const yi2 = cy + r*Math.sin(angle+slice);
+    const large = slice > Math.PI ? 1 : 0;
+    const color = PALETTE[i % PALETTE.length];
+    const pct   = Math.round((spent/totSpent)*100);
+    paths += `<path d="M${x1},${y1} A${R},${R} 0 ${large},1 ${x2},${y2}
+              L${xi2},${yi2} A${r},${r} 0 ${large},0 ${xi1},${yi1} Z"
+              fill="${color}" stroke="#0a0e27" stroke-width="2">
+              <title>${CATS[k].icon||''} ${k}: ${pct}%</title></path>`;
+    segments.push({ name:k, color, pct, spent });
+    angle += slice;
+  });
+ 
+  // centre label
+  paths += `
+    <text x="90" y="85" text-anchor="middle" fill="#fff" font-size="14" font-weight="700" font-family="Segoe UI,sans-serif">${fmt(totSpent)}</text>
+    <text x="90" y="102" text-anchor="middle" fill="#a0a3c4" font-size="10" font-family="Segoe UI,sans-serif">Total Expenses</text>`;
+ 
+  svg.innerHTML = paths;
+ 
+  legend.innerHTML = segments.map(s=>`
+    <div class="legend-item">
+      <div class="legend-dot" style="background:${s.color}"></div>
+      <span style="color:var(--text2)">${CATS[s.name]?.icon||''} ${s.name}</span>
+      <span style="margin-right:auto;color:var(--text1);font-weight:600">${s.pct}%</span>
+    </div>`).join('');
+}
+ 
+// ═══════════════════════════════════════════════
+//  MAIN RENDER
+// ═══════════════════════════════════════════════
+function render() {
+  // sync total input
+  document.getElementById('totalBudgetInput').value = TOTAL;
+ 
+  // read transactions
+  const txs = JSON.parse(localStorage.getItem('finora_transactions') || '[]');
+  const catMap = {};
+  let totalExp = 0;
+  txs.forEach(t => {
+    if (t.type === 'expense') {
+      catMap[t.category] = (catMap[t.category]||0) + t.amount;
+      totalExp += t.amount;
+    }
+  });
+ 
+  const remain = TOTAL - totalExp;
+  const spentPct = TOTAL > 0 ? Math.min(Math.round((totalExp/TOTAL)*100),100) : 0;
+ 
+  // stat cards
+  document.getElementById('budgetSpent').textContent  = fmt(totalExp);
+  document.getElementById('budgetRemain').textContent = fmt(remain);
+ 
+  // remaining banner
+  const banner = document.getElementById('remainBanner');
+  const rText  = document.getElementById('remainText');
+  const rPct   = document.getElementById('remainPct');
+  banner.className = 'remaining-bar ' + (spentPct>=90?'danger': spentPct>=70?'warn':'safe');
+  rText.textContent = remain >= 0
+    ? `Remaining from budget: ${fmt(remain)}`
+    : `Exceeded budget by ${fmt(Math.abs(remain))}`;
+  rPct.textContent  = spentPct + '%';
+  rPct.style.color  = spentPct>=90?'var(--red)': spentPct>=70?'var(--amber)':'var(--green)';
+ 
+  // unallocated
+  const allocatedTotal = Object.values(CATS).reduce((s,c)=>s+c.limit,0);
+  const unalloc        = TOTAL - allocatedTotal;
+  const badge          = document.getElementById('unallocBadge');
+  if (Math.abs(unalloc) < 1) {
+    badge.textContent = 'Fully allocated ✓';
+    badge.className   = 'unalloc ok';
+  } else if (unalloc > 0) {
+    badge.textContent = `Unallocated: ${fmt(unalloc)}`;
+    badge.className   = 'unalloc ok';
+  } else {
+    badge.textContent = `Exceeded allocation: ${fmt(Math.abs(unalloc))}`;
+    badge.className   = 'unalloc over';
+  }
+ 
+  // donut
+  drawDonut(catMap);
+ 
+  // category rows
+  const el   = document.getElementById('budgetItems');
+  const keys = Object.keys(CATS);
+ 
+  if (keys.length === 0) {
+    el.innerHTML = `<div style="text-align:center;padding:30px;color:var(--text3)">No categories found. Add a new category!</div>`;
+    return;
+  }
+ 
+  el.innerHTML = keys.map((cat,i) => {
+    const c     = CATS[cat];
+    const spent = catMap[cat] || 0;
+    const pct   = c.limit > 0 ? Math.min(Math.round((spent/c.limit)*100),100) : 0;
+    const color = pct>=90?'var(--red)': pct>=70?'var(--amber)':'var(--green)';
+    const dotColor = PALETTE[i % PALETTE.length];
+    return `
+      <div class="cat-row">
+        <div class="cat-top">
+          <span style="display:flex;align-items:center;gap:8px">
+            <span style="width:8px;height:8px;border-radius:50%;background:${dotColor};display:inline-block"></span>
+            ${c.icon||'📌'} <strong>${cat}</strong>
+          </span>
+          <div class="cat-actions">
+            <span style="color:var(--text2);font-size:12px">${fmt(spent)} / ${fmt(c.limit)}</span>
+            <button class="btn btn-sm btn-purple" onclick="openEditCat('${cat.replace(/'/g,"\\'")}')">
+              <i class="fas fa-edit"></i>
+            </button>
+            <button class="btn btn-sm btn-danger" onclick="deleteCat('${cat.replace(/'/g,"\\'")}')">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-bar" style="width:${pct}%;background:${color}"></div>
+        </div>
+        <div class="cat-pct">
+          <span style="color:${color};font-weight:600">${pct}%</span>
+          <span style="color:var(--text3)">${pct>=100?'⚠️ Exceeded limit':pct>=70?'🔶 Approaching limit':'✅ Within limit'}</span>
+        </div>
+      </div>`;
+  }).join('');
+}
+ 
+// ═══════════════════════════════════════════════
+//  BOOT
+// ═══════════════════════════════════════════════
+render();
+window.addEventListener('storage', e => {
+  if (['finora_transactions','finora_budget_cats','finora_budget_total','currency'].includes(e.key)) render();
+});
+</script>
+</body>
+</html>
+ 

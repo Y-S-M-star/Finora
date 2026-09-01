@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="shared.css">
+    <style>
+        .settings-title {
+            font-size: 24px;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .settings-card {
+            background: #0f1235;
+            border-radius: 16px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .setting-item:last-child { border-bottom: none; }
+        .setting-label { font-weight: bold; margin-bottom: 5px; }
+        .setting-desc { font-size: 11px; color: #6c6f9e; }
+        select {
+            background: #1a1f4e;
+            border: 1px solid rgba(255,255,255,0.1);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #2a2d5a;
+            border-radius: 24px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            border-radius: 50%;
+            transition: 0.3s;
+        }
+        input:checked + .slider { background-color: #00e676; }
+        input:checked + .slider:before { transform: translateX(26px); }
+        .btn-danger {
+            background: rgba(255,82,82,0.15);
+            color: #ff5252;
+            border: 1px solid rgba(255,82,82,0.3);
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .btn-danger:hover {
+            background: rgba(255,82,82,0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="settings-container" style="padding-top:60px">
+        <div class="settings-title">
+            <i class="fas fa-cog"></i>
+            <span>Settings</span>
+        </div>
+        
+        <div class="settings-card">
+            <div class="setting-item">
+                <div>
+                    <div class="setting-label"><i class="fas fa-moon"></i>  dark mode</div>
+                    <div class="setting-desc">change the app theme</div>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="darkModeToggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            
+            <div class="setting-item">
+                <div>
+                    <div class="setting-label"><i class="fas fa-globe"></i> language</div>
+                    <div class="setting-desc"> change the app language</div>
+                </div>
+                <select id="languageSelect">
+                    <option value="ar">العربية</option>
+                    <option value="en">English</option>
+                    <option value="fr">Français</option>
+                </select>
+            </div>
+            
+            <div class="setting-item">
+                <div>
+                    <div class="setting-label"><i class="fas fa-chart-line"></i> Budget Notifications</div>
+                    <div class="setting-desc">Alert when exceeding 80% of the budget</div>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="budgetAlertToggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+
+        <div class="settings-card">
+            <div class="setting-item">
+                <div>
+                    <div class="setting-label"><i class="fas fa-coins"></i> Currency</div>
+                    <div class="setting-desc">Select the main currency for the app</div>
+                </div>
+                <select id="currencySelect">
+                    <option value="GBP">🇬🇧 British Pound (GBP) - £</option>
+                    <option value="USD">🇺🇸 US Dollar (USD) - $</option>
+                    <option value="EUR">🇪🇺 Euro (EUR) - €</option>
+                    <option value="SAR">🇸🇦 Saudi Riyal (SAR)</option>
+                    <option value="AED">🇦🇪 UAE Dirham (AED) </option>
+                    <option value="DZD">🇩🇿 Algerian Dinar (DZD) - د.ج</option>
+                    <option value="MAD">🇲🇦 Moroccan Dirham (MAD) - د.م</option>
+                    <option value="EGP">🇪🇬 جنيه مصري (EGP) - E£</option>
+                    <option value="TND">🇹🇳 دينار تونسي (TND) - د.ت</option>
+                    <option value="LYD">🇱🇾 دينار ليبي (LYD) - ل.د</option>
+                    <option value="JOD">🇯🇴 دينار أردني (JOD) - د.ا</option>
+                    <option value="KWD">🇰🇼 دينار كويتي (KWD) - د.ك</option>
+                    <option value="BHD">🇧🇭 دينار بحريني (BHD) - د.ب</option>
+                    <option value="IQD">🇮🇶 دينار عراقي (IQD) - ع.د</option>
+                    <option value="QAR">🇶🇦 ريال قطري (QAR) - ﷼</option>
+                    <option value="OMR">🇴🇲 ريال عماني (OMR) - ر.ع</option>
+                    <option value="KHR">🇰🇭 ريال كمبودي (KHR) - ៛</option>
+                    <option value="INR">🇮🇳 روبية هندية (INR) - ₹</option>
+                    <option value="CNY">🇨🇳 يوان صيني (CNY) - ¥</option>
+                    <option value="JPY">🇯🇵 ين ياباني (JPY) - ¥</option>
+                    <option value="CAD">🇨🇦 دولار كندي (CAD) - $</option>
+                    <option value="AUD">🇦🇺 دولار أسترالي (AUD) - $</option>
+                    <option value="CHF">🇨🇭 فرنك سويسري (CHF) - ₣</option>
+                    <option value="TRY">🇹🇷 ليرة تركية (TRY) - ₺</option>
+                    <option value="RUB">🇷🇺 روبل روسي (RUB) - ₽</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="settings-card">
+            <div class="setting-item">
+                <div>
+                    <div class="setting-label"><i class="fas fa-database"></i> Export Data</div>
+                    <div class="setting-desc">export data as JSON</div>
+                </div>
+                <button onclick="exportData()" style="background: #00e676; color: #0a0e27; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer;">تصدير</button>
+            </div>
+            
+            <div class="setting-item">
+                <div>
+                    <div class="setting-label"><i class="fas fa-upload"></i> Import Data</div>
+                    <div class="setting-desc">Import data from a JSON file</div>
+                </div>
+                <input type="file" id="importFile" accept=".json" style="display: none;">
+                <button onclick="document.getElementById('importFile').click()" style="background: #82b1ff; color: #0a0e27; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer;">استيراد</button>
+            </div>
+            
+            <div class="setting-item">
+                <div>
+                    <div class="setting-label" style="color: #ff5252;"><i class="fas fa-trash-alt"></i> Delete All Data</div>
+                    <div class="setting-desc">This action cannot be undone</div>
+                </div>
+                <button class="btn-danger" onclick="deleteAllData()">Delete All</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        //darck mode 
+        if (localStorage.getItem('dark_mode') === 'true') {
+            document.body.classList.add('dark-mode');
+        }
+         
+        
+        function loadSettings() {
+            const darkMode = localStorage.getItem('dark_mode') === 'true';
+            const budgetAlert = localStorage.getItem('budget_alert') !== 'false';
+            const currency = localStorage.getItem('currency') || 'USD';
+            const language = localStorage.getItem('language') || 'ar';
+            
+            document.getElementById('budgetAlertToggle').checked = budgetAlert;
+            document.getElementById('currencySelect').value = currency;
+            document.getElementById('languageSelect').value = language;
+            document.getElementById('darkModeToggle').checked = darkMode;
+            document.getElementById('darkModeToggle').addEventListener('change', function(e) {
+                localStorage.setItem('dark_mode', e.target.checked)
+                if (e.target.checked){
+                    document.body.classList.add('dark-mode');
+                } else {
+                    document.body.classList.remove('dark-mode');
+                }
+            });
+        }
+        
+        
+        document.getElementById('budgetAlertToggle').addEventListener('change', function(e) {
+            localStorage.setItem('budget_alert', e.target.checked);
+        });
+        
+        
+        document.getElementById('currencySelect').addEventListener('change', function(e) {
+            const currency = e.target.value;
+            localStorage.setItem('currency', currency);
+            
+            window.parent.postMessage('updateData', '*');
+            
+            setTimeout(() => {
+                location.reload();
+            }, 100);
+        });
+        
+        
+        document.getElementById('languageSelect').addEventListener('change', function(e) {
+            localStorage.setItem('language', e.target.value);
+            window.parent.postMessage('updateData', '*');
+        });
+        
+
+        function exportData() {
+            const data = {
+                transactions: JSON.parse(localStorage.getItem('finora_transactions') || '[]'),
+                bills: JSON.parse(localStorage.getItem('finora_bills') || '[]'),
+                debts: JSON.parse(localStorage.getItem('finora_debts') || '[]'),
+                goals: JSON.parse(localStorage.getItem('finora_goals') || '[]'),
+
+            };
+            
+            
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `finora_backup_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+        
+        document.getElementById('importFile').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    const data = JSON.parse(event.target.result);
+                    if (data.transactions) localStorage.setItem('finora_transactions', JSON.stringify(data.transactions));
+                    if (data.bills) localStorage.setItem('finora_bills', JSON.stringify(data.bills));
+                    if (data.debts) localStorage.setItem('finora_debts', JSON.stringify(data.debts));
+                    if (data.goals) localStorage.setItem('finora_goals', JSON.stringify(data.goals));
+                    if (data.settings) {
+                        if (data.settings.currency) localStorage.setItem('currency', data.settings.currency);
+                        if (data.settings.dark_mode) localStorage.setItem('dark_mode', data.settings.dark_mode);
+                        if (data.settings.language) localStorage.setItem('language', data.settings.language);
+                        if (data.settings.budget_alert) localStorage.setItem('budget_alert', data.settings.budget_alert);
+                    }
+                    alert('Data imported successfully!');
+                    window.parent.postMessage('updateData', '*');
+                    setTimeout(() => location.reload(), 500);
+                } catch(error) {
+                    alert('Error in import file');
+                }
+            };
+            reader.readAsText(file);
+        });
+        
+        // delete all data
+        function deleteAllData() {
+            if (confirm('⚠️ Warning: This will delete all your data permanently! Are you sure?')) {
+                localStorage.removeItem('finora_transactions');
+                localStorage.removeItem('finora_bills');
+                localStorage.removeItem('finora_debts');
+                localStorage.removeItem('currency');
+                localStorage.removeItem('finora_savings goals');
+                localStorage.removeItem('finora_budget');
+                alert('All data has been deleted successfully');
+                window.parent.postMessage('updateData', '*');
+                setTimeout(() => location.reload(), 500);
+            }
+        }
+        
+        // download the settings when page loads
+        loadSettings();
+    </script>
+</body>
+</html>

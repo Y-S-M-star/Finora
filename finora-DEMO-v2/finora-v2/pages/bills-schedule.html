@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html dir="en" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> bills-finora</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0e27;
+            color: white;
+            padding: 20px;
+        }
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        h2 { font-size: 20px; display: flex; align-items: center; gap: 10px; }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            background: rgba(0,230,118,0.15);
+            color: #00e676;
+            border: 1px solid rgba(0,230,118,0.3);
+            transition: all 0.2s;
+        }
+        .btn:hover {
+            background: rgba(0,230,118,0.3);
+            transform: scale(1.02);
+        }
+        .btn-danger {
+            background: rgba(255,82,82,0.15);
+            color: #ff5252;
+            border-color: rgba(255,82,82,0.3);
+        }
+        .btn-danger:hover {
+            background: rgba(255,82,82,0.3);
+        }
+        .stats-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        .stat-bill {
+            background: #0f1235;
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.07);
+            transition: all 0.2s;
+        }
+        .stat-bill:hover {
+            transform: translateY(-3px);
+            border-color: rgba(0,230,118,0.3);
+        }
+        .stat-bill .value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #00e676;
+            margin-top: 8px;
+        }
+        .bill-item {
+            background: #0f1235;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-right: 4px solid;
+            transition: all 0.3s;
+        }
+        .bill-item:hover {
+            transform: translateX(-3px);
+            background: #12163d;
+        }
+        .bill-item.upcoming { border-right-color: #ffd740; }
+        .bill-item.paid { border-right-color: #00e676; opacity: 0.7; }
+        .bill-item.overdue { border-right-color: #ff5252; }
+        .bill-info h4 { margin-bottom: 5px; }
+        .bill-info p { font-size: 11px; color: #6c6f9e; }
+        .bill-amount { font-size: 18px; font-weight: bold; }
+        .bill-status {
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 20px;
+            margin-top: 5px;
+            display: inline-block;
+        }
+        .status-upcoming { background: rgba(255,215,64,0.15); color: #ffd740; }
+        .status-paid { background: rgba(0,230,118,0.15); color: #00e676; }
+        .status-overdue { background: rgba(255,82,82,0.15); color: #ff5252; }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal.open { display: flex; }
+        .modal-content {
+            background: #0f1235;
+            padding: 25px;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 400px;
+            border: 1px solid rgba(0,230,118,0.2);
+        }
+        .modal-input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 12px;
+            background: #1a1f4e;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            color: white;
+            font-size: 14px;
+        }
+        .modal-input:focus {
+            outline: none;
+            border-color: #00e676;
+        }
+        .btn-save {
+            background: #00e676;
+            color: #0a0e27;
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-save:hover {
+            background: #00c853;
+            transform: scale(1.01);
+        }
+        .close-modal {
+            float: left;
+            font-size: 24px;
+            cursor: pointer;
+            color: #8b8db0;
+            transition: all 0.2s;
+        }
+        .close-modal:hover { color: #ff5252; }
+        .empty-state {
+            text-align: center;
+            padding: 50px;
+            color: #6c6f9e;
+        }
+        .empty-state i { font-size: 48px; margin-bottom: 15px; display: block; }
+
+        /* ====== notifications (Toasts) ====== */
+        .toast-notification {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            z-index: 2000;
+            font-weight: bold;
+            text-align: center;
+            animation: slideUp 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            direction: rtl;
+        }
+        .toast-notification.warning {
+            background: #ffd740;
+            color: #0a0e27;
+        }
+        .toast-notification.urgent {
+            background: #ff5252;
+            color: white;
+        }
+        .toast-notification i {
+            margin-left: 8px;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(100px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .filter-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .filter-btn {
+            padding: 6px 14px;
+            border-radius: 20px;
+            background: #0f1235;
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #8b8db0;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 12px;
+        }
+        .filter-btn.active {
+            background: rgba(0,230,118,0.2);
+            color: #00e676;
+            border-color: #00e676;
+        }
+        .filter-btn:hover {
+            background: rgba(0,230,118,0.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="page-header" style="padding-top:60px">
+        <h2><i class="fas fa-receipt"></i> bills schedule</h2>
+        <button class="btn" onclick="openBillModal()"><i class="fas fa-plus"></i> add bill</button>
+    </div>
+
+    
+    <div class="filter-bar">
+        <button class="filter-btn active" data-filter="all" onclick="setFilter('all')">all</button>
+        <button class="filter-btn" data-filter="upcoming" onclick="setFilter('upcoming')">coming</button>
+        <button class="filter-btn" data-filter="overdue" onclick="setFilter('overdue')">overdue</button>
+        <button class="filter-btn" data-filter="paid" onclick="setFilter('paid')">paid</button>
+    </div>
+
+    
+    <div class="stats-summary">
+        <div class="stat-bill">
+            <i class="fas fa-clock"></i>
+            <div class="value" id="totalUpcoming">0</div>
+            <div style="font-size: 11px;"> coming </div>
+        </div>
+        <div class="stat-bill">
+            <i class="fas fa-hourglass-half"></i>
+            <div class="value" id="totalOverdue">0</div>
+            <div style="font-size: 11px;">overdue</div>
+        </div>
+        <div class="stat-bill">
+            <i class="fas fa-check-circle"></i>
+            <div class="value" id="totalPaid">0</div>
+            <div style="font-size: 11px;">paid</div>
+        </div>
+        <div class="stat-bill">
+            <i class="fas fa-pound-sign"></i>
+            <div class="value" id="totalAmount">0</div>
+            <div style="font-size: 11px;">Total Amount</div>
+        </div>
+    </div>
+
+    
+    <div id="billsList"></div>
+
+    <div id="billModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeBillModal()">&times;</span>
+            <h3 id="modalTitle" style="margin-bottom: 20px;"> add new bill</h3>
+            <input type="text" id="billName" placeholder="Bill Name (if 'other',enter a name)" class="modal-input">
+            <input type="number" id="billAmount" placeholder="Amount" class="modal-input">
+            <input type="date" id="billDueDate" class="modal-input">
+            <select id="billCategory" class="modal-input">
+                <option value="electricity">⚡ Electricity</option>
+                <option value="water">💧 Water</option>
+                <option value="gas">🔥 Gas</option>
+                <option value="internet">🌐 Internet</option>
+                <option value="mobile">📱 Mobile</option>
+                <option value="rent">🏠 Rent</option>
+                <option value="loan">🏦 Loan</option>
+                <option value="insurance">🛡️ Insurance</option>
+                <option value="other">📌 Other</option>
+            </select>
+            <select id="billStatus" class="modal-input">
+                <option value="upcoming">Upcoming</option>
+                <option value="paid">Paid</option>
+                <option value="overdue">Overdue</option>
+            </select>
+            <button class="btn-save" onclick="saveBill()">Save</button>
+        </div>
+    </div>
+
+    <script>
+        //darck mode 
+        if (localStorage.getItem('dark_mode') === 'true') {
+            document.body.classList.add('dark-mode');
+        }
+       
+        let bills = [];
+        let editingBillId = null;
+        let currentFilter = 'all'; // all, upcoming, overdue, paid
+
+        
+        function getCurrency() {
+            return localStorage.getItem('currency') || '£';
+        }
+
+        function formatNumber(num) {
+            return num.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function formatCurrency(amount) {
+            return getCurrency() + formatNumber(amount);
+        }
+
+        
+        function getCategoryIcon(category) {
+            const icons = {
+                'electricity': 'fa-bolt',
+                'water': 'fa-tint',
+                'gas': 'fa-fire',
+                'internet': 'fa-wifi',
+                'mobile': 'fa-mobile-alt',
+                'rent': 'fa-home',
+                'loan': 'fa-hand-holding-usd',
+                'insurance': 'fa-shield-alt',
+                'other': 'fa-receipt'
+            };
+            return icons[category] || 'fa-receipt';
+        }
+
+        
+        function saveBills() {
+            localStorage.setItem('finora_bills', JSON.stringify(bills));
+            
+            window.parent.postMessage('updateData', '*');
+        }
+
+        function loadBills() {
+            const saved = localStorage.getItem('finora_bills');
+            bills = saved ? JSON.parse(saved) : [];
+            
+           
+            if (bills.length === 0) {
+                const today = new Date();
+                const tomorrow = new Date(today);
+                tomorrow.setDate(today.getDate() + 1);
+                const nextWeek = new Date(today);
+                nextWeek.setDate(today.getDate() + 7);
+                const lastWeek = new Date(today);
+                lastWeek.setDate(today.getDate() - 5);
+            }
+            
+            updateStats();
+            renderBillsList();
+        }
+
+        // ======  updateStats  ======
+        function updateStats() {
+            const upcoming = bills.filter(b => b.status === 'upcoming').length;
+            const overdue = bills.filter(b => b.status === 'overdue').length;
+            const paid = bills.filter(b => b.status === 'paid').length;
+            const totalAmount = bills.reduce((sum, b) => sum + b.amount, 0);
+            
+            document.getElementById('totalUpcoming').innerHTML = upcoming;
+            document.getElementById('totalOverdue').innerHTML = overdue;
+            document.getElementById('totalPaid').innerHTML = paid;
+            document.getElementById('totalAmount').innerHTML = formatCurrency(totalAmount);
+        }
+
+        // ====== Filter Bills ======
+        function setFilter(filter) {
+            currentFilter = filter;
+            // Update button states
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.dataset.filter === filter) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+            renderBillsList();
+        }
+
+        // ====== Render Bills List ======
+        function renderBillsList() {
+            const container = document.getElementById('billsList');
+            
+            // apply filter
+            let filteredBills = bills;
+            if (currentFilter !== 'all') {
+                filteredBills = bills.filter(b => b.status === currentFilter);
+            }
+            
+            if (filteredBills.length === 0) {
+                container.innerHTML = '<div class="empty-state"><i class="fas fa-calendar-alt"></i>there are no bills to display<br>add a new bill to get started</div>';
+                return;
+            }
+            
+            // sort by status (overdue > upcoming > paid)
+            const sorted = [...filteredBills].sort((a, b) => {
+                const order = { 'overdue': 0, 'upcoming': 1, 'paid': 2 };
+                return order[a.status] - order[b.status];
+            });
+            
+            container.innerHTML = sorted.map(bill => {
+                let statusText = '', statusClass = '';
+                switch(bill.status) {
+                    case 'upcoming': statusText = 'Upcoming'; statusClass = 'status-upcoming'; break;
+                    case 'paid': statusText = 'Paid'; statusClass = 'status-paid'; break;
+                    case 'overdue': statusText = 'Overdue'; statusClass = 'status-overdue'; break;
+                }
+                
+                const dueDate = new Date(bill.dueDate);
+                const formattedDate = dueDate.toLocaleDateString('EG');
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const daysLeft = Math.ceil((dueDate - today) / (1000 * 60 * 60 * 24));
+                
+                let dateText = formattedDate;
+                if (bill.status === 'upcoming' && daysLeft > 0) {
+                    dateText += ` (after ${daysLeft} days)`;
+                } else if (bill.status === 'upcoming' && daysLeft === 0) {
+                    dateText += ` (today!)`;
+                } else if (bill.status === 'overdue') {
+                    dateText += ` (overdue by ${Math.abs(daysLeft)} days)`;
+                }
+                
+                // the color of the amount will change based on the status of the bill
+                let amountColor = '#ffd740';
+                if (bill.status === 'paid') amountColor = '#00e676';
+                if (bill.status === 'overdue') amountColor = '#ff5252';
+                
+                return `
+                    <div class="bill-item ${bill.status}">
+                        <div class="bill-info">
+                            <h4><i class="fas ${getCategoryIcon(bill.category)}"></i> ${bill.name}</h4>
+                            <p>📅 ${dateText}</p>
+                            <span class="bill-status ${statusClass}">${statusText}</span>
+                        </div>
+                        <div style="text-align: left;">
+                            <div class="bill-amount" style="color: ${amountColor}">
+                                ${bill.status === 'paid' ? '✓ ' : ''}${formatCurrency(bill.amount)}
+                            </div>
+                            <div style="margin-top: 8px;">
+                                ${bill.status !== 'paid' ? `<button onclick="markAsPaid(${bill.id})" style="background: none; border: none; color: #00e676; cursor: pointer; margin-left: 8px;" title="تحديد كمدفوعة">
+                                    <i class="fas fa-check-circle"></i>
+                                </button>` : ''}
+                                <button onclick="editBill(${bill.id})" style="background: none; border: none; color: #82b1ff; cursor: pointer; margin-left: 8px;" title="تعديل">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button onclick="deleteBill(${bill.id})" style="background: none; border: none; color: #ff5252; cursor: pointer;" title="حذف">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ====== set bill as paid ======
+        function markAsPaid(id) {
+            const bill = bills.find(b => b.id === id);
+            if (!bill) return;
+            
+            if (confirm(`Do you want to mark "${bill.name}" as paid?`)) {
+                // Add a transaction for this bill
+                const amount = bill.amount;
+                const category = 'bills';
+                const currentType = 'expense';
+                const date     = bill.dueDate; 
+                let txs = JSON.parse(localStorage.getItem('finora_transactions') || '[]');
+                txs.push({ id: Date.now(), type: currentType, amount, category, date });
+                localStorage.setItem('finora_transactions', JSON.stringify(txs));
+                window.parent.postMessage('updateData', '*');
+
+                bill.status = 'paid';
+                saveBills();
+                loadBills();
+                
+                // show a toast notification
+                showToast(`✓  saved "${bill.name}" as paid`, 'success');
+            }
+        }
+
+        // ====== add/edit bills ======
+        function openBillModal(bill = null) {
+            if (bill) {
+                editingBillId = bill.id;
+                document.getElementById('modalTitle').innerHTML = 'Edit Bill';
+                document.getElementById('billName').value = bill.name;
+                document.getElementById('billAmount').value = bill.amount;
+                document.getElementById('billDueDate').value = bill.dueDate;
+                document.getElementById('billCategory').value = bill.category;
+                document.getElementById('billStatus').value = bill.status;
+            } else {
+                editingBillId = null;
+                document.getElementById('modalTitle').innerHTML = 'Add New Bill';
+                document.getElementById('billName').value = '';
+                document.getElementById('billAmount').value = '';
+                document.getElementById('billDueDate').value = new Date().toISOString().split('T')[0];
+                document.getElementById('billCategory').value = 'electricity';
+                document.getElementById('billStatus').value = 'upcoming';
+            }
+            document.getElementById('billModal').classList.add('open');
+        }
+
+        function closeBillModal() {
+            document.getElementById('billModal').classList.remove('open');
+        }
+
+        function saveBill() {
+            const name = document.getElementById('billName').value.trim();
+            const amount = parseFloat(document.getElementById('billAmount').value);
+            const dueDate = document.getElementById('billDueDate').value;
+            const category = document.getElementById('billCategory').value;
+            const status = document.getElementById('billStatus').value;
+            
+            if (!name && category === 'other') {
+                alert('Please enter a bill name');
+                return;
+            }
+            if (!amount || amount <= 0) {
+                alert('Please enter a valid amount');
+                return;
+            }
+            if (!dueDate) {
+                alert('Please enter a due date');
+                return;
+            }
+            
+            if (editingBillId) {
+                // edit existing bill
+                const index = bills.findIndex(b => b.id === editingBillId);
+                if (index !== -1) {
+                    bills[index] = { ...bills[index], name, amount, dueDate, category, status };
+                    showToast('✓  saved bill successfully', 'success');
+                }
+            } else {
+                // add new bill
+                bills.push({
+                    id: Date.now(),
+                    name, amount, dueDate, category, status
+                });
+                showToast('✓  added bill successfully', 'success');
+            }
+            
+            saveBills();
+            closeBillModal();
+            loadBills();
+        }
+
+        function editBill(id) {
+            const bill = bills.find(b => b.id === id);
+            if (bill) {
+                openBillModal(bill);
+            }
+        }
+
+        function deleteBill(id) {
+            const bill = bills.find(b => b.id === id);
+            if (confirm(`Do you want to delete the bill "${bill?.name}"?`)) {
+                bills = bills.filter(b => b.id !== id);
+                saveBills();
+                loadBills();
+                showToast('✓  deleted bill successfully', 'success');
+            }
+        }
+
+        // ====== System for Advanced Notifications ======
+        function showToast(message, type = 'warning') {
+            // create toast element
+            const toast = document.createElement('div');
+            toast.className = `toast-notification ${type}`;
+            const icon = type === 'urgent' ? 'fa-exclamation-triangle' : (type === 'success' ? 'fa-check-circle' : 'fa-bell');
+            toast.innerHTML = `<i class="fas ${icon}"></i> ${message}`;
+            document.body.appendChild(toast);
+            
+            // Remove the notification after 5 seconds
+            setTimeout(() => {
+                toast.style.animation = 'slideUp 0.3s ease reverse';
+                setTimeout(() => toast.remove(), 300);
+            }, 5000);
+        }
+
+        // ====== System for Checking Upcoming Bills and Sending Notifications ======
+        function checkUpcomingBills() {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const billsList = JSON.parse(localStorage.getItem('finora_bills') || '[]');
+            
+            // Clear old notifications (older than 7 days)
+            const weekAgo = new Date(today);
+            weekAgo.setDate(today.getDate() - 7);
+            for (let key in localStorage) {
+                if (key.startsWith('notified_bill_')) {
+                    const savedDate = localStorage.getItem(key + '_date');
+                    if (savedDate && new Date(savedDate) < weekAgo) {
+                        localStorage.removeItem(key);
+                        localStorage.removeItem(key + '_date');
+                    }
+                }
+            }
+            
+            billsList.forEach(bill => {
+                if (bill.status !== 'upcoming') return;
+                
+                const dueDate = new Date(bill.dueDate);
+                dueDate.setHours(0, 0, 0, 0);
+                const daysDiff = Math.ceil((dueDate - today) / (1000 * 60 * 60 * 24));
+                
+                // Notification before 3 days
+                if (daysDiff === 3 && !localStorage.getItem(`notified_bill_${bill.id}_3`)) {
+                    showToast(`🔔 Reminder: Bill "${bill.name}" is due in 3 days (Amount: ${formatCurrency(bill.amount)})`, 'warning');
+                    localStorage.setItem(`notified_bill_${bill.id}_3`, 'true');
+                    localStorage.setItem(`notified_bill_${bill.id}_3_date`, today.toISOString());
+                    
+                    // Browser notification if granted
+                    if (Notification.permission === 'granted') {
+                        new Notification('Finora - Bill Reminder', {
+                            body: `Bill "${bill.name}" is due in 3 days. Amount: ${formatCurrency(bill.amount)}`,
+                            icon: 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png'
+                        });
+                    }
+                }
+                
+                // Notification before one day
+                if (daysDiff === 1 && !localStorage.getItem(`notified_bill_${bill.id}_1`)) {
+                    showToast(`⚠️ Alert: Bill "${bill.name}" is due tomorrow! Amount: ${formatCurrency(bill.amount)}`, 'urgent');
+                    localStorage.setItem(`notified_bill_${bill.id}_1`, 'true');
+                    localStorage.setItem(`notified_bill_${bill.id}_1_date`, today.toISOString());
+                    
+                    if (Notification.permission === 'granted') {
+                        new Notification('Finora - Bill Alert', {
+                            body: `Bill "${bill.name}" is due tomorrow! Amount: ${formatCurrency(bill.amount)}`,
+                            icon: 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png'
+                        });
+                    }
+                }
+                
+                // Notification on the due date
+                if (daysDiff === 0 && !localStorage.getItem(`notified_bill_${bill.id}_0`)) {
+                    showToast(`💰 Bill "${bill.name}" is due today! Amount: ${formatCurrency(bill.amount)}`, 'urgent');
+                    localStorage.setItem(`notified_bill_${bill.id}_0`, 'true');
+                    localStorage.setItem(`notified_bill_${bill.id}_0_date`, today.toISOString());
+                    
+                    if (Notification.permission === 'granted') {
+                        new Notification('Finora - Bill Due Today', {
+                            body: `Bill "${bill.name}" is due today! Amount: ${formatCurrency(bill.amount)}`,
+                            icon: 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png'
+                        });
+                    }
+                }
+            });
+        }
+
+        // ====== request notification permission ======
+        function requestNotificationPermission() {
+            if ('Notification' in window && Notification.permission !== 'granted' && Notification.permission !== 'denied') {
+                Notification.requestPermission();
+            }
+        }
+
+        // ====== listen for currency changes ======
+        window.addEventListener('storage', function(e) {
+            if (e.key === 'currency' || e.key === 'finora_bills') {
+                loadBills();
+            }
+        });
+
+        // ====== start running  ======
+        loadBills();
+        requestNotificationPermission();
+        
+        // validate upcoming bills every hour
+        setInterval(checkUpcomingBills, 60 * 60 * 1000);
+        // validate upcoming bills immediately after loading the page
+        setTimeout(checkUpcomingBills, 2000);
+        
+        // close modal when clicking outside of it
+        document.getElementById('billModal').addEventListener('click', function(e) {
+            if (e.target === this) closeBillModal();
+        });
+    </script>
+</body>
+</html>

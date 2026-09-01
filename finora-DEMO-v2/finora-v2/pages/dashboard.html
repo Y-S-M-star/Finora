@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html dir="en" lang="ar">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title> dashboard - Finora</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="shared.css" />
+  
+  <style>
+    .balance-card {
+      background: linear-gradient(135deg, #0d1540, #080d28);
+      border: 1px solid rgba(0,230,118,0.25);
+      border-radius: 22px;
+      padding: 30px;
+      text-align: center;
+      margin-bottom: 22px;
+      box-shadow: 0 0 40px rgba(0,230,118,0.1);
+    }
+    .balance-label { font-size: 13px; color: var(--text2); margin-bottom: 8px; }
+    .balance-amount {
+      font-size: 52px;
+      font-weight: 700;
+      color: var(--green);
+      text-shadow: 0 0 24px rgba(0,230,118,0.45);
+      letter-spacing: -1px;
+    }
+    .balance-sub { font-size: 12px; color: var(--text3); margin-top: 8px; }
+
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 11px;
+      margin-bottom: 22px;
+    }
+    .cat-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s;
+    }
+    .cat-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 0 16px rgba(0,230,118,0.2);
+      border-color: rgba(0,230,118,0.25);
+    }
+    .cat-card .icon { font-size: 20px; margin-bottom: 5px; }
+    .cat-card .name { font-size: 11px; color: var(--text2); }
+    .cat-card .amount { font-size: 14px; font-weight: 700; margin-top: 3px; }
+  </style>
+</head>
+<body>
+  <div style="padding-top: 60px;"></div>
+
+  <!-- Balance hero -->
+  <div class="balance-card">
+    <div class="balance-label">Net Balance</div>
+    <div class="balance-amount" id="balanceDisplay">£0.00</div>
+    <div class="balance-sub" id="balanceSub">Last Updated: Today</div>
+  </div>
+
+
+
+  <!-- Stats -->
+  <!-- dashboard.html -->
+   <div class="stats-grid">
+    <div class="stat-card green" onclick="navigateTo('transaction.html', 'income')">
+      <i class="fas fa-arrow-down"></i>
+      <div class="label">Total Income</div>
+      <div class="value" id="totalIncome">0.00</div>
+    </div>
+    <div class="stat-card red" onclick="navigateTo('transaction.html', 'expense')">
+      <i class="fas fa-arrow-up"></i>
+      <div class="label">Total Expenses</div>
+      <div class="value" id="totalExpense">0.00</div>
+    </div>
+  </div>
+
+  <!-- Category spending -->
+  <div class="sec-hdr">
+    <h3>Category Spending</h3>
+    <span style="font-size:12px;color:var(--text3)" id="monthLabel"></span>
+  </div>
+  <div class="cat-grid" id="catGrid"></div>
+
+  <!-- Recent transactions -->
+  <div class="sec-hdr">
+    <h3>last transactions</h3>
+  </div>
+  <div id="recentTransactions"></div>
+
+  <script>
+    //dark mode 
+        if (localStorage.getItem('dark_mode') === 'true') {
+            document.body.classList.add('dark-mode');
+        }
+    const CATS = [
+      { key: 'food', icon: '🍔' }, { key: 'transport', icon: '🚗' },
+      { key: 'bills', icon: '💡' }, { key: 'entertainment', icon: '🎬' },
+      { key: 'shopping', icon: '🛍️' }, { key: 'health', icon: '🏥' },
+      { key: 'salary', icon: '💼' }, { key: 'Debt', icon: '🏦' },
+    ];
+
+    function getCurrency() { return localStorage.getItem('currency') || '£'; }
+    function fmt(n) {
+      return getCurrency() + Math.abs(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function load() {
+      const txs = JSON.parse(localStorage.getItem('finora_transactions') || '[]');
+      let inc = 0, exp = 0;
+      const catMap = {};
+
+      txs.forEach(t => {
+        if (t.type === 'income') inc += t.amount;
+        else { exp += t.amount; catMap[t.category] = (catMap[t.category] || 0) + t.amount; }
+      });
+
+      const bal = inc - exp;
+      const balEl = document.getElementById('balanceDisplay');
+      balEl.textContent = fmt(bal);
+      balEl.style.color = bal >= 0 ? 'var(--green)' : 'var(--red)';
+
+      document.getElementById('totalIncome').textContent = fmt(inc);
+      document.getElementById('totalExpense').textContent = fmt(exp);
+
+      const now = new Date();
+      document.getElementById('monthLabel').textContent =
+        now.toLocaleString('en', { month: 'long', year: 'numeric' });
+
+      // Category grid
+      const catGrid = document.getElementById('catGrid');
+      catGrid.innerHTML = CATS.map(c => {
+        const amt = catMap[c.key] || 0;
+        return `<div class="cat-card">
+          <div class="icon">${c.icon}</div>
+          <div class="name">${c.key}</div>
+          <div class="amount">${fmt(amt)}</div>
+        </div>`;
+      }).join('');
+
+      // Recent 5
+      const recent = [...txs].reverse().slice(0, 5);
+      const rc = document.getElementById('recentTransactions');
+      if (!recent.length) {
+        rc.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i>there are no recent transactions</div>';
+        return;
+      }
+      rc.innerHTML = recent.map(t => `
+        <div class="transaction-item">
+          <div>
+            <div class="tx-category">${t.category}</div>
+            <div class="tx-meta">${t.date}${t.note ? ' — ' + t.note : ''}</div>
+          </div>
+          <div class="tx-amount ${t.type}">
+            ${t.type === 'income' ? '+' : '−'}${fmt(t.amount)}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    load();
+    window.addEventListener('storage', load);
+    window.addEventListener('message', function(e) {
+      if (e.data === 'updateData') load();
+    });
+
+    function navigateTo(page, type) {
+      window.parent.postMessage({action:'navigate', page:'pages/'+page}, '*');
+    }
+  </script>
+</body>
+</html>

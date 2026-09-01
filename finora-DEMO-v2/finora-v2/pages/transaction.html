@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Transactions - Finora</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="shared.css" />
+</head>
+<body>
+<div class="page-header" style="padding-top:60px">
+    <h2><i class="fas fa-exchange-alt"></i> Transactions</h2>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-green" onclick="openModal('income')"><i class="fas fa-plus"></i> Income</button>
+      <button class="btn btn-red"   onclick="openModal('expense')"><i class="fas fa-minus"></i> Expense</button>
+    </div>
+  </div>
+ 
+  <div id="txList"></div>
+ 
+  <!-- Modal -->
+  <div class="modal" id="txModal">
+    <div class="modal-content">
+      <span class="close-modal" onclick="closeModal()">&times;</span>
+      <h3 id="modalTitle">Add Transaction</h3>
+      <input type="number"  id="txAmount"   placeholder="Amount" class="modal-input" />
+      <select id="txCategory" class="modal-input" onchange="onCategoryChange()">
+        <option value="food">🍔 food</option>
+        <option value="transport">🚗 transportation</option>
+        <option value="bills">💡 utilities</option>
+        <option value="entertainment">🎬 entertainment</option>
+        <option value="shopping">🛍️ shopping</option>
+        <option value="health">🏥 health</option>
+        <option value="education">📚 education</option>
+        <option value="salary">💼 salary</option>
+        <option value="freelance">💻 freelance</option>
+        <option value="gift">🎁 gift</option>
+        <option value="investment">📈 investment</option>
+        <option value="other">➕ other</option>
+      </select>
+      <input type="text" id="otherCategoryInput" placeholder="Write category name..." class="modal-input" style="display:none" />
+      <input type="text" id="txNote" placeholder="Note (Optional)" class="modal-input" />
+      <input type="date" id="txDate" class="modal-input" />
+      <button class="btn-solid-green" onclick="saveTx()">Save</button>
+    </div>
+  </div>
+ 
+  <script>
+    //darck mode 
+        if (localStorage.getItem('dark_mode') === 'true') {
+            document.body.classList.add('dark-mode');
+        }
+    let currentType = 'expense';
+ 
+    function getCurrency() { return localStorage.getItem('currency') || '£'; }
+    function fmt(n) {
+      return getCurrency() + n.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+ 
+    // تضيف الـ categories الجديدة من budget للـ select
+    function loadExtraCategories() {
+      const select = document.getElementById('txCategory');
+      const budgetCats = JSON.parse(localStorage.getItem('finora_budget_cats') || '{}');
+      const existingValues = Array.from(select.options).map(o => o.value);
+      Object.entries(budgetCats).forEach(([name, data]) => {
+        if (!existingValues.includes(name)) {
+          const option = document.createElement('option');
+          option.value = name;
+          option.textContent = (data.icon || '📌') + ' ' + name;
+          select.insertBefore(option, select.lastElementChild);
+        }
+      });
+    }
+ 
+    function onCategoryChange() {
+      const otherInput = document.getElementById('otherCategoryInput');
+      if (document.getElementById('txCategory').value === 'other') {
+        otherInput.style.display = 'block';
+      } else {
+        otherInput.style.display = 'none';
+        otherInput.value = '';
+      }
+    }
+ 
+    function load() {
+      const txs = JSON.parse(localStorage.getItem('finora_transactions') || '[]');
+      const el = document.getElementById('txList');
+      if (!txs.length) {
+        el.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i>No transactions found. Add some income or expenses!</div>';
+        return;
+      }
+      el.innerHTML = [...txs].reverse().map(t => `
+        <div class="transaction-item">
+          <div>
+            <div class="tx-category">${t.category}</div>
+            <div class="tx-meta">${t.date}${t.note ? ' — ' + t.note : ''}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="tx-amount ${t.type}">${t.type === 'income' ? '+' : '−'}${fmt(t.amount)}</div>
+            <button class="delete-btn" onclick="deleteTx(${t.id})"><i class="fas fa-trash"></i></button>
+          </div>
+        </div>
+      `).join('');
+    }
+ 
+    function deleteTx(id) {
+      if (!confirm('Delete this transaction?')) return;
+      let txs = JSON.parse(localStorage.getItem('finora_transactions') || '[]');
+      txs = txs.filter(t => t.id !== id);
+      localStorage.setItem('finora_transactions', JSON.stringify(txs));
+      load();
+      window.parent.postMessage('updateData', '*');
+    }
+ 
+    function openModal(type) {
+      currentType = type;
+      document.getElementById('modalTitle').textContent = type === 'income' ? '+ Add Income' : '− Add Expense';
+      document.getElementById('txAmount').value = '';
+      document.getElementById('txNote').value = '';
+      document.getElementById('txDate').value = new Date().toISOString().split('T')[0];
+      document.getElementById('otherCategoryInput').style.display = 'none';
+      document.getElementById('otherCategoryInput').value = '';
+      loadExtraCategories(); // تحميل الـ categories الجديدة من budget
+      document.getElementById('txModal').classList.add('open');
+    }
+ 
+    function closeModal() { document.getElementById('txModal').classList.remove('open'); }
+ 
+    function saveTx() {
+      const amount = parseFloat(document.getElementById('txAmount').value);
+      if (!amount || amount <= 0) { alert('Please enter a valid amount'); return; }
+      
+      let category = document.getElementById('txCategory').value;
+ 
+      if (category === 'other') {
+        const customName = document.getElementById('otherCategoryInput').value.trim();
+        if (!customName) { alert('Please write a category name'); return; }
+        category = customName.toLowerCase();
+        const budgetCats = JSON.parse(localStorage.getItem('finora_budget_cats') || '{}');
+        if (!budgetCats[category]) {
+          budgetCats[category] = { limit: 200, icon: '📌' };
+          localStorage.setItem('finora_budget_cats', JSON.stringify(budgetCats));
+        }
+      }
+ 
+      const note     = document.getElementById('txNote').value.trim();
+      const date     = document.getElementById('txDate').value;
+      let txs = JSON.parse(localStorage.getItem('finora_transactions') || '[]');
+      txs.push({ id: Date.now(), type: currentType, amount, category, note, date });
+      localStorage.setItem('finora_transactions', JSON.stringify(txs));
+      closeModal();
+      load();
+      window.parent.postMessage('updateData', '*');
+    }
+ 
+    document.getElementById('txModal').addEventListener('click', e => { if (e.target === document.getElementById('txModal')) closeModal(); });
+ 
+    load();
+    window.addEventListener('storage', e => { if (e.key === 'finora_transactions') load(); });
+  </script>
+</body>
+</html>

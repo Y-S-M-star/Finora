@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>أهداف التوفير - Finora</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="shared.css" />
+  <style>
+    /* تنسيقات إضافية خاصة بصفحة الأهداف */
+    .goal-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 12px;
+      transition: all 0.25s;
+    }
+    .goal-card:hover { 
+      transform: translateY(-2px); 
+      box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+    }
+    
+    /* ألوان مختلفة للأهداف حسب تقدمها */
+    .goal-card.green:hover { 
+      box-shadow: 0 0 18px rgba(0,230,118,0.25); 
+      border-color: rgba(0,230,118,0.3); 
+    }
+    .goal-card.blue:hover { 
+      box-shadow: 0 0 18px rgba(130,177,255,0.25); 
+      border-color: rgba(130,177,255,0.3); 
+    }
+    .goal-card.purple:hover { 
+      box-shadow: 0 0 18px rgba(206,147,216,0.25); 
+      border-color: rgba(206,147,216,0.3); 
+    }
+
+    /* تنسيق رأس الهدف */
+    .goal-top { 
+      display: flex; 
+      justify-content: space-between; 
+      align-items: flex-start; 
+      margin-bottom: 12px; 
+    }
+    .goal-name { 
+      font-size: 16px; 
+      font-weight: 600; 
+    }
+    .goal-target { 
+      font-size: 12px; 
+      color: var(--text2); 
+      margin-top: 3px; 
+    }
+    .goal-saved { 
+      font-size: 22px; 
+      font-weight: 700; 
+    }
+    .goal-pct { 
+      font-size: 11px; 
+      color: var(--text3); 
+      margin-top: 3px; 
+      text-align: left; 
+    }
+    
+    /* أزرار الإجراءات */
+    .goal-actions { 
+      display: flex; 
+      gap: 6px; 
+      margin-top: 10px; 
+      justify-content: flex-end;
+    }
+    
+    /* حقل إضافة دفعة */
+    .add-payment-input { 
+      display: flex; 
+      gap: 8px; 
+      margin-top: 10px; 
+    }
+    .add-payment-input input { 
+      flex: 1; 
+      padding: 8px 10px; 
+      background: var(--bg3); 
+      border: 1px solid var(--border2); 
+      border-radius: 8px; 
+      color: var(--text1); 
+      font-size: 12px; 
+    }
+    .add-payment-input input:focus {
+      outline: none;
+      border-color: var(--green);
+    }
+    .add-payment-input button { 
+      padding: 8px 12px; 
+      background: var(--green); 
+      border: none; 
+      border-radius: 8px; 
+      color: #0a0e27; 
+      font-weight: 700; 
+      cursor: pointer; 
+      transition: all 0.2s;
+    }
+    .add-payment-input button:hover {
+      transform: scale(1.02);
+      background: #00c853;
+    }
+    
+    /* تنسيق شريط التقدم */
+    .progress-wrap {
+      background: rgba(255,255,255,0.08);
+      border-radius: 8px;
+      height: 8px;
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      border-radius: 8px;
+      transition: width 0.5s ease;
+    }
+    
+    /* تنسيق الإنجاز (عند اكتمال الهدف) */
+    .goal-completed {
+      background: linear-gradient(135deg, rgba(0,230,118,0.15), rgba(0,200,100,0.05));
+      border-color: var(--green);
+    }
+    .completed-badge {
+      display: inline-block;
+      background: var(--green);
+      color: #0a0e27;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 10px;
+      font-weight: bold;
+      margin-right: 8px;
+    }
+    
+    /* تنسيق الإحصائيات */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .stat-card {
+      background: var(--bg2);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+      border: 1px solid var(--border);
+      transition: all 0.25s;
+    }
+    .stat-card:hover { 
+      transform: translateY(-2px); 
+    }
+    .stat-card i { 
+      font-size: 22px; 
+      margin-bottom: 8px; 
+      display: block; 
+    }
+    .stat-card .label { 
+      font-size: 11px; 
+      color: var(--text2); 
+      margin-bottom: 4px; 
+    }
+    .stat-card .value { 
+      font-size: 22px; 
+      font-weight: 700; 
+    }
+    .stat-card.green .value { 
+      color: var(--green); 
+    }
+    .stat-card.green:hover { 
+      box-shadow: 0 0 18px rgba(0,230,118,0.25); 
+    }
+    
+    /* تنسيق الصفحة الرئيسية */
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .page-header h2 {
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn {
+      padding: 10px 18px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      transition: all 0.2s;
+    }
+    .btn-green { 
+      background: rgba(0,230,118,0.13); 
+      color: var(--green); 
+      border: 1px solid rgba(0,230,118,0.3); 
+    }
+    .btn-green:hover { 
+      background: rgba(0,230,118,0.22); 
+      transform: scale(1.02);
+    }
+    .btn-red { 
+      background: rgba(255,82,82,0.12);  
+      color: var(--red);   
+      border: 1px solid rgba(255,82,82,0.3); 
+    }
+    .btn-red:hover { 
+      background: rgba(255,82,82,0.22);
+      transform: scale(1.02);
+    }
+    .btn-solid-green { 
+      background: var(--green); 
+      color: #0a0e27; 
+      border: none; 
+      font-weight: 700; 
+      width: 100%; 
+      padding: 13px; 
+      border-radius: 10px; 
+      cursor: pointer; 
+      transition: all 0.2s;
+    }
+    .btn-solid-green:hover { 
+      background: #00c853; 
+      transform: scale(1.01);
+    }
+    
+    
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.72);
+      z-index: 999;
+      justify-content: center;
+      align-items: center;
+    }
+    .modal.open { display: flex; }
+    .modal-content {
+      background: var(--bg2);
+      padding: 26px;
+      border-radius: 20px;
+      width: 92%;
+      max-width: 400px;
+      border: 1px solid var(--border2);
+      box-shadow: 0 0 40px rgba(0,0,0,0.6);
+    }
+    .modal-content h3 { 
+      margin-bottom: 18px; 
+      font-size: 18px; 
+    }
+    .modal-input {
+      width: 100%;
+      padding: 11px 13px;
+      margin-bottom: 11px;
+      background: var(--bg3);
+      border: 1px solid var(--border2);
+      border-radius: 10px;
+      color: var(--text1);
+      font-size: 13px;
+      direction: rtl;
+    }
+    .modal-input:focus { 
+      outline: none; 
+      border-color: rgba(0,230,118,0.4); 
+    }
+    .close-modal {
+      float: left;
+      font-size: 24px;
+      cursor: pointer;
+      color: var(--text2);
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+    .close-modal:hover { color: var(--text1); }
+    
+    
+    .empty-state {
+      text-align: center;
+      padding: 50px 20px;
+      color: var(--text3);
+    }
+    .empty-state i { 
+      font-size: 44px; 
+      margin-bottom: 14px; 
+      display: block; 
+    }
+    
+    .toast-notification {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      right: 20px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      z-index: 2000;
+      font-weight: bold;
+      text-align: center;
+      animation: slideUp 0.3s ease;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+      direction: rtl;
+    }
+    .toast-notification.success {
+      background: var(--green);
+      color: #0a0e27;
+    }
+    .toast-notification.warning {
+      background: #ffd740;
+      color: #0a0e27;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <!-- page header -->
+  <div class="page-header" style="padding-top:60px">
+    <h2><i class="fas fa-bullseye"></i> saving goals </h2>
+    <button class="btn btn-green" onclick="openModal()"><i class="fas fa-plus"></i> new goal </button>
+  </div>
+
+  <!-- stats cards  -->
+  <div class="stats-grid">
+    <div class="stat-card green">
+      <i class="fas fa-piggy-bank"></i>
+      <div class="label">Number of Goals</div>
+      <div class="value" id="statGoals">0</div>
+    </div>
+    <div class="stat-card">
+      <i class="fas fa-bullseye"></i>
+      <div class="label">Total Target</div>
+      <div class="value" style="color: var(--blue)" id="statTarget">0</div>
+    </div>
+    <div class="stat-card">
+      <i class="fas fa-coins"></i>
+      <div class="label">Total Saved</div>
+      <div class="value" style="color: var(--purple)" id="statSaved">0</div>
+    </div>
+  </div>
+
+  <!-- goals list -->
+  <div id="goalsList"></div>
+
+  <!-- modal -->
+  <div class="modal" id="goalModal">
+    <div class="modal-content">
+      <span class="close-modal" onclick="closeModal()">&times;</span>
+      <h3 id="modalTitle">New Saving Goal</h3>
+      <input type="text" id="gName" placeholder="Goal Name (e.g., Car, Trip, House)" class="modal-input" />
+      <input type="text" id="gEmoji" placeholder="Emoji (Optional, e.g., 🚗)" class="modal-input" />
+      <input type="number" id="gTarget" placeholder="Target Amount" class="modal-input" />
+      <input type="number" id="gSaved" placeholder="Current Savings" class="modal-input" value="0" />
+      <button class="btn-solid-green" onclick="saveGoal()">Save Goal</button>
+    </div>
+  </div>
+
+  <script>
+    //darck mode 
+        if (localStorage.getItem('dark_mode') === 'true') {
+            document.body.classList.add('dark-mode');
+        }
+    // ====== variables ======
+    let goals = [];
+    let editingId = null;
+    
+    const COLORS = ['green', 'blue', 'purple'];
+
+    
+    function getCurrency() { 
+      return localStorage.getItem('currency') || '£'; 
+    }
+    
+    function formatNumber(num) {
+      return num.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    
+    function formatCurrency(n) { 
+      return getCurrency() + formatNumber(n);
+    }
+
+    
+    function saveGoals() { 
+      localStorage.setItem('finora_goals', JSON.stringify(goals));
+      
+      window.parent.postMessage('updateData', '*');
+    }
+
+    function loadGoals() {
+      const saved = localStorage.getItem('finora_goals');
+      goals = saved ? JSON.parse(saved) : [];
+      
+      
+      if (goals.length === 0) {
+        goals = [
+          { id: 1, name: 'emergency savings ',    emoji: '⚠️', target: 2500, saved: 0 },
+        ];
+        saveGoals();
+      }
+      
+      updateStatistics();
+      renderGoalsList();
+    }
+
+    
+    function updateStatistics() {
+      const totalTarget = goals.reduce((sum, g) => sum + g.target, 0);
+      const totalSaved  = goals.reduce((sum, g) => sum + g.saved, 0);
+      
+      document.getElementById('statGoals').textContent  = goals.length;
+      document.getElementById('statTarget').textContent = formatCurrency(totalTarget);
+      document.getElementById('statSaved').textContent  = formatCurrency(totalSaved);
+    }
+
+    
+    function showToast(message, type = 'success') {
+      const toast = document.createElement('div');
+      toast.className = `toast-notification ${type}`;
+      const icon = type === 'success' ? 'fa-check-circle' : 'fa-info-circle';
+      toast.innerHTML = `<i class="fas ${icon}"></i> ${message}`;
+      document.body.appendChild(toast);
+      
+      setTimeout(() => {
+        toast.style.animation = 'slideUp 0.3s ease reverse';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    
+    function renderGoalsList() {
+      const container = document.getElementById('goalsList');
+      
+      if (!goals.length) {
+        container.innerHTML = '<div class="empty-state"><i class="fas fa-bullseye"></i>لا توجد أهداف. أضف هدفك الأول!</div>';
+        return;
+      }
+
+      container.innerHTML = goals.map((goal, index) => {
+        
+        const percent = Math.min(Math.round((goal.saved / goal.target) * 100), 100);
+        const isCompleted = percent >= 100;
+        
+        
+        const colorIndex = index % 3;
+        const colorClass = COLORS[colorIndex];
+        const colorVar = colorClass === 'green' ? 'var(--green)' : (colorClass === 'blue' ? 'var(--blue)' : 'var(--purple)');
+        
+        
+        const remaining = goal.target - goal.saved;
+        
+        
+        const cardClass = isCompleted ? 'goal-card green goal-completed' : `goal-card ${colorClass}`;
+        
+        return `
+          <div class="${cardClass}">
+            <div class="goal-top">
+              <div>
+                <div class="goal-name">
+                  ${goal.emoji || '🎯'} ${goal.name}
+                  ${isCompleted ? '<span class="completed-badge"><i class="fas fa-trophy"></i> completed!</span>' : ''}
+                </div>
+                <div class="goal-target">
+                  goal: ${formatCurrency(goal.target)}
+                  ${!isCompleted ? ` | remaining: ${formatCurrency(remaining)}` : ''}
+                </div>
+              </div>
+              <div style="text-align: left">
+                <div class="goal-saved" style="color: ${colorVar}; text-shadow: 0 0 10px ${colorVar}55">
+                  ${formatCurrency(goal.saved)}
+                </div>
+                <div class="goal-pct">${percent}% achieved</div>
+              </div>
+            </div>
+            
+            
+            <div class="progress-wrap">
+              <div class="progress-bar" style="width: ${percent}%; background: ${colorVar}"></div>
+            </div>
+            
+            ${!isCompleted ? `
+              <div class="add-payment-input">
+                <input type="number" id="pay_${goal.id}" placeholder="Enter the amount you want to add" />
+                <button onclick="addToGoal(${goal.id})">
+                  <i class="fas fa-plus"></i> Add to Goal
+                </button>
+              </div>
+            ` : ''}
+            
+          
+            <div class="goal-actions">
+              <button class="btn btn-red" onclick="deleteGoal(${goal.id})" title="Delete Goal">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ====== add specific amount to a goal ======
+    function addToGoal(id) {
+      const goal = goals.find(g => g.id === id);
+      if (!goal) return;
+      
+      const input = document.getElementById(`pay_${id}`);
+      let amount = parseFloat(input.value);
+      
+      // validation of the input amount
+      if (!amount || amount <= 0) {
+        showToast('Please enter a valid amount', 'warning');
+        return;
+      }
+      
+      //  calculate the remaining amount to reach the goal
+      const remaining = goal.target - goal.saved;
+      
+      // if the amount exceeds the remaining, we cap it to the remaining
+      if (amount > remaining) {
+        if (confirm(`The amount you entered (${formatCurrency(amount)}) exceeds the remaining amount (${formatCurrency(remaining)}). Do you want to add only the remaining amount to complete the goal?`)) {
+          amount = remaining;
+        } else {
+          return;
+        }
+      }
+      
+      // add the amount to the savings
+      goal.saved += amount;
+      
+      // record the transaction in the transactions log
+      const transactions = JSON.parse(localStorage.getItem('finora_transactions') || '[]');
+      transactions.push({
+        id: Date.now(),
+        type: 'expense',
+        amount: amount,
+        category: 'Saving: ' + goal.name,
+        note: ` added to "${goal.name}"`,
+        date: new Date().toISOString().split('T')[0]
+      });
+      localStorage.setItem('finora_transactions', JSON.stringify(transactions));
+      
+      // save the changes
+      saveGoals();
+      
+      // clear the input field
+      input.value = '';
+      
+      // display a success message
+      showToast(`✓ Successfully added ${formatCurrency(amount)} to "${goal.name}"`);
+      
+      // re-download the view to reflect changes
+      updateStatistics();
+      renderGoalsList();
+      
+      // if the goal is completed, display a congratulatory message
+      if (goal.saved >= goal.target) {
+        showToast(`🎉 Congratulations! You have successfully completed the goal "${goal.name}"!`, 'success');
+      }
+    }
+
+    // ======  delete a goal ======
+    function deleteGoal(id) {
+      const goal = goals.find(g => g.id === id);
+      if (!goal) return;
+      
+      if (confirm(`Are you sure you want to delete the goal "${goal.name}"?`)) {
+        goals = goals.filter(g => g.id !== id);
+        saveGoals();
+        updateStatistics();
+        renderGoalsList();
+        showToast(`✓ Successfully deleted the goal "${goal.name}"`);
+      }
+    }
+
+    
+    function openModal(goalToEdit = null) {
+      if (goalToEdit) {
+        
+        editingId = goalToEdit.id;
+        document.getElementById('modalTitle').textContent = 'Editing Goal';
+        document.getElementById('gName').value = goalToEdit.name;
+        document.getElementById('gEmoji').value = goalToEdit.emoji || '';
+        document.getElementById('gTarget').value = goalToEdit.target;
+        document.getElementById('gSaved').value = goalToEdit.saved;
+      } else {
+        
+        editingId = null;
+        document.getElementById('modalTitle').textContent = 'New Saving Goal';
+        document.getElementById('gName').value = '';
+        document.getElementById('gEmoji').value = '';
+        document.getElementById('gTarget').value = '';
+        document.getElementById('gSaved').value = '0';
+      }
+      document.getElementById('goalModal').classList.add('open');
+    }
+
+    
+    function closeModal() { 
+      document.getElementById('goalModal').classList.remove('open'); 
+    }
+
+    
+    function saveGoal() {
+      const name = document.getElementById('gName').value.trim();
+      const emoji = document.getElementById('gEmoji').value.trim() || '🎯';
+      const target = parseFloat(document.getElementById('gTarget').value);
+      const saved = parseFloat(document.getElementById('gSaved').value) || 0;
+      
+      if (!name) {
+        showToast('Please enter a goal name', 'warning');
+        return;
+      }
+      if (!target || target <= 0) {
+        showToast('Please enter a valid target amount', 'warning');
+        return;
+      }
+      if (saved > target) {
+        if (!confirm('The saved amount is greater than the target amount. Do you want to make the target equal to the saved amount?')) {
+          return;
+        }
+        //_correction: make the target equal to the saved amount
+        document.getElementById('gTarget').value = saved;
+        return saveGoal(); // retry again
+      }
+      
+      if (editingId) {
+        const index = goals.findIndex(g => g.id === editingId);
+        if (index !== -1) {
+          goals[index] = { ...goals[index], name, emoji, target, saved };
+          showToast(`✓ Successfully edited the goal "${name}"`);
+        }
+      } else {
+      
+        goals.push({
+          id: Date.now(),
+          name: name,
+          emoji: emoji,
+          target: target,
+          saved: saved
+        });
+        showToast(`✓ Successfully added the goal "${name}"`);
+      }
+      
+      saveGoals();
+      closeModal();
+      updateStatistics();
+      renderGoalsList();
+    }
+
+    window.addEventListener('storage', function(event) {
+      if (event.key === 'currency' || event.key === 'finora_goals') {
+        updateStatistics();
+        renderGoalsList();
+      }
+    });
+
+    document.getElementById('goalModal').addEventListener('click', function(e) {
+      if (e.target === this) closeModal();
+    });
+
+    loadGoals();
+  </script>
+</body>
+</html>
